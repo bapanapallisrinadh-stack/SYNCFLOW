@@ -8,28 +8,37 @@ def log_pipeline_run(
     execution_status,
     records_processed=0,
     error_message=None,
-    execution_time_seconds=None
+    execution_time_seconds=None,
+    started_at=None
 ):
-
     connection = get_db_connection()
 
     if connection is None:
-        print("Unable to connect to database.")
-        return
+        raise ConnectionError(
+            "Unable to connect to database for pipeline logging."
+        )
+
+    cursor = None
 
     try:
         cursor = connection.cursor()
+
+        completed_at = datetime.now()
+
+        if started_at is None:
+            started_at = completed_at
 
         query = """
             INSERT INTO pipeline_runs (
                 pipeline_name,
                 execution_status,
                 records_processed,
+                started_at,
                 completed_at,
                 error_message,
                 execution_time_seconds
             )
-            VALUES (%s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
 
         cursor.execute(
@@ -38,20 +47,23 @@ def log_pipeline_run(
                 pipeline_name,
                 execution_status,
                 records_processed,
-                datetime.now(),
+                started_at,
+                completed_at,
                 error_message,
                 execution_time_seconds
             )
         )
 
         connection.commit()
-
         print("Pipeline execution logged successfully!")
 
     except Exception as error:
-
         connection.rollback()
         print("Pipeline logging error:", error)
+        raise
 
     finally:
+        if cursor is not None:
+            cursor.close()
+
         connection.close()

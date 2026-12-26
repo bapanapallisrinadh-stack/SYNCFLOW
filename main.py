@@ -1,5 +1,6 @@
 
 import time
+from datetime import datetime
 
 from src.pipeline_logger import log_pipeline_run
 from src.ingestion import load_datasets
@@ -15,10 +16,12 @@ from src.delivery_reconciliation import (
 from src.pipeline_summary import generate_pipeline_summary
 from src.database_loader import load_csv_to_database
 from src.quality_report import generate_quality_report
+from src.data_validation import validate_record_counts
 
 
 def run_pipeline():
 
+    started_at = datetime.now()
     start_time = time.perf_counter()
 
     print("\n" + "=" * 55)
@@ -38,23 +41,18 @@ def run_pipeline():
         # Step 2: Data cleaning
         valid_orders, rejected_orders = clean_orders(orders)
 
-        save_cleaned_data(
-            valid_orders,
-            rejected_orders
-        )
+        save_cleaned_data(valid_orders, rejected_orders)
 
         # Step 3: Payment reconciliation
         payment_results = reconcile_payments(
-            valid_orders,
-            payments
+            valid_orders, payments
         )
 
         save_reconciliation_reports(payment_results)
 
         # Step 4: Delivery reconciliation
         delivery_results = reconcile_deliveries(
-            valid_orders,
-            deliveries
+            valid_orders, deliveries
         )
 
         save_delivery_report(delivery_results)
@@ -74,15 +72,18 @@ def run_pipeline():
         # Step 7: Data quality report
         generate_quality_report()
 
-        # Calculate execution time
+        # Step 8: Database validation
+        validate_record_counts()
+
         execution_time = time.perf_counter() - start_time
 
-        # Step 8: Log successful execution
+        # Step 9: Log successful execution
         log_pipeline_run(
             pipeline_name="SYNCFLOW",
             execution_status="SUCCESS",
             records_processed=records_processed,
-            execution_time_seconds=round(execution_time, 4)
+            execution_time_seconds=round(execution_time, 4),
+            started_at=started_at
         )
 
         print("\n" + "=" * 55)
@@ -102,7 +103,8 @@ def run_pipeline():
             execution_status="FAILED",
             records_processed=records_processed,
             error_message=str(error),
-            execution_time_seconds=round(execution_time, 4)
+            execution_time_seconds=round(execution_time, 4),
+            started_at=started_at
         )
 
         raise
