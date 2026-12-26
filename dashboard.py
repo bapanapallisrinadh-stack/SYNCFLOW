@@ -6,6 +6,12 @@ from datetime import datetime
 
 from src.db_connection import get_db_connection
 from src.advanced_quality import run_advanced_quality_checks
+from src.trust_passport import generate_trust_passport
+from src.impact_radar import generate_impact_radar
+from src.investigation_workbench import investigate_data_issue
+from src.replay_compare import compare_pipeline_runs
+from src.scenario_simulator import simulate_quality_scenario
+from src.reliability_journal import generate_reliability_journal
 
 
 # ============================================================
@@ -24,107 +30,263 @@ st.set_page_config(
 # PREMIUM DESIGN
 # ============================================================
 
+
+# ============================================================
+# SYNCFLOW PREMIUM DESIGN SYSTEM
+# ============================================================
+
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+    :root {
+        --sf-bg: #080D19;
+        --sf-surface: #111A2B;
+        --sf-surface-2: #172338;
+        --sf-border: rgba(148, 163, 184, 0.15);
+        --sf-text: #EDF3FC;
+        --sf-muted: #91A2BA;
+        --sf-blue: #60A5FA;
+        --sf-cyan: #22D3EE;
+        --sf-green: #34D399;
+        --sf-red: #FB7185;
+    }
+
+    /* GLOBAL */
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif !important;
     }
 
     .stApp {
-        background: linear-gradient(
-            135deg,
-            #0b1120 0%,
-            #101b30 55%,
-            #0b1425 100%
-        );
-        color: #e5eaf5;
+        background:
+            radial-gradient(
+                ellipse at 10% 0%,
+                rgba(37, 99, 235, 0.13),
+                transparent 35%
+            ),
+            radial-gradient(
+                ellipse at 90% 15%,
+                rgba(6, 182, 212, 0.07),
+                transparent 30%
+            ),
+            var(--sf-bg);
+        color: var(--sf-text);
     }
 
     [data-testid="stHeader"] {
-        background: rgba(11, 17, 32, 0.85);
+        background: rgba(8, 13, 25, 0.82);
     }
 
     .block-container {
-        max-width: 1500px;
+        max-width: 1600px;
         padding-top: 2rem;
         padding-bottom: 3rem;
     }
 
+    /* SIDEBAR */
+
     [data-testid="stSidebar"] {
-        background: #101a2d;
-        border-right: 1px solid #263650;
+        background: linear-gradient(
+            180deg,
+            #101A2C 0%,
+            #0C1525 100%
+        );
+        border-right: 1px solid var(--sf-border);
     }
 
+    [data-testid="stSidebar"] > div:first-child {
+        padding-top: 1.5rem;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: var(--sf-muted);
+    }
+
+    [data-testid="stSidebar"] label {
+        color: #CBD5E1 !important;
+        font-weight: 500;
+    }
+
+    /* HEADINGS */
+
     h1, h2, h3 {
-        color: #f3f6fc !important;
-        letter-spacing: -0.6px;
+        color: var(--sf-text) !important;
+        letter-spacing: -0.7px;
     }
 
     h1 {
         font-weight: 800 !important;
+        letter-spacing: -1.2px;
     }
 
-    h2, h3 {
+    h2 {
         font-weight: 700 !important;
     }
 
+    h3 {
+        font-weight: 650 !important;
+    }
+
+    p, li, label {
+        color: #C4D0E0;
+    }
+
+    /* METRIC CARDS */
+
     [data-testid="stMetric"] {
-        background: linear-gradient(145deg, #172943, #142239);
-        border: 1px solid #294362;
-        border-radius: 14px;
-        padding: 18px 20px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+        background: linear-gradient(
+            145deg,
+            #17263D,
+            #111D31
+        );
+        border: 1px solid rgba(96, 165, 250, 0.20);
+        border-radius: 16px;
+        padding: 19px 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+        transition: all 0.2s ease;
+    }
+
+    [data-testid="stMetric"]:hover {
+        border-color: rgba(34, 211, 238, 0.45);
+        transform: translateY(-2px);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
     }
 
     [data-testid="stMetricLabel"] {
-        color: #9db2cc !important;
-        font-weight: 600;
+        color: #9FB1C9 !important;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
     }
 
     [data-testid="stMetricValue"] {
-        color: #60a5fa !important;
-        font-weight: 800;
+        color: #F1F7FF !important;
+        font-size: 1.85rem !important;
+        font-weight: 800 !important;
+        font-family: 'Inter', sans-serif !important;
     }
 
-    [data-testid="stDataFrame"] {
-        border: 1px solid #294362;
-        border-radius: 12px;
-        overflow: hidden;
+    [data-testid="stMetricDelta"] {
+        font-size: 0.78rem !important;
     }
+
+    /* BUTTONS */
 
     .stButton > button,
     .stDownloadButton > button {
-        border-radius: 9px;
-        font-weight: 600;
-        min-height: 2.6rem;
+        border-radius: 10px;
+        min-height: 2.65rem;
+        font-family: 'Inter', sans-serif;
+        font-weight: 650;
+        transition: all 0.2s ease;
     }
 
     .stButton > button {
-        background: linear-gradient(90deg, #2563eb, #3b82f6);
+        background: linear-gradient(
+            110deg,
+            #2563EB,
+            #0891B2
+        );
         color: white;
-        border: 0;
+        border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    .stButton > button:hover {
+        border-color: #67E8F9;
+        color: white;
+        box-shadow: 0 5px 20px rgba(37, 99, 235, 0.25);
     }
 
     .stDownloadButton > button {
-        background: #172943;
-        color: #93c5fd;
-        border: 1px solid #3b82f6;
+        background: #17263D;
+        color: #93C5FD;
+        border: 1px solid #315078;
     }
 
+    .stDownloadButton > button:hover {
+        background: #203653;
+        border-color: #60A5FA;
+        color: white;
+    }
+
+    /* INPUTS */
+
+    [data-baseweb="input"],
+    [data-baseweb="select"],
+    [data-baseweb="textarea"] {
+        background-color: #111D30;
+        border-radius: 9px;
+    }
+
+    [data-baseweb="input"] input,
+    [data-baseweb="textarea"] textarea {
+        color: #E5EDF8;
+    }
+
+    /* DATA TABLES */
+
+    [data-testid="stDataFrame"] {
+        border: 1px solid var(--sf-border);
+        border-radius: 13px;
+        overflow: hidden;
+    }
+
+    /* CHARTS */
+
+    [data-testid="stPlotlyChart"] {
+        background: rgba(17, 26, 43, 0.55);
+        border: 1px solid var(--sf-border);
+        border-radius: 15px;
+        padding: 8px;
+    }
+
+    /* ALERTS */
+
     [data-testid="stAlert"] {
+        border-radius: 12px;
+        border: 1px solid var(--sf-border);
+    }
+
+    /* DIVIDERS */
+
+    hr {
+        border-color: var(--sf-border);
+    }
+
+    /* CODE / TECHNICAL VALUES */
+
+    code, pre {
+        font-family: 'IBM Plex Mono', monospace !important;
+    }
+
+    /* SCROLLBAR */
+
+    ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #0B1220;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #334A68;
         border-radius: 10px;
     }
 
-    hr {
-        border-color: #294362;
+    ::-webkit-scrollbar-thumb:hover {
+        background: #60A5FA;
     }
+
+    /* FOOTER */
 
     footer {
         visibility: hidden;
     }
+
     </style>
     """,
     unsafe_allow_html=True
@@ -499,7 +661,9 @@ st.sidebar.caption(
 
 st.sidebar.divider()
 
-pages = [
+page = st.sidebar.radio(
+    "NAVIGATION",
+    [
     "Overview",
     "Data Quality",
     "Advanced Quality",
@@ -507,12 +671,18 @@ pages = [
     "Delivery Reconciliation",
     "Pipeline History",
     "Performance Analytics",
+    "Data Trust Passport",
+    "Impact Radar",
+    "Investigation Workbench",
+    "Replay & Compare Lab",
+    "Quality Scenario Simulator",
+    "Reliability Journal",
     "Source Datasets"
 ]
-
+)
 page = st.sidebar.radio(
     "Select Dashboard Section",
-    options=pages,
+    options=page,
     index=0,
     key="dashboard_navigation"
 )
@@ -649,19 +819,126 @@ st.divider()
 # PAGE 1: OVERVIEW
 # ============================================================
 
+
+# ============================================================
+# PAGE 1: PREMIUM COMMAND CENTER
+# ============================================================
+
 if page == "Overview":
 
-    st.header("Dashboard Overview")
-
-    st.caption(
-        "Live summary of source data, quality and reconciliation activity."
+    st.markdown(
+        """
+        <div style="
+            padding: 28px;
+            border: 1px solid rgba(96,165,250,0.25);
+            border-radius: 18px;
+            background: linear-gradient(
+                115deg,
+                rgba(30,64,175,0.30),
+                rgba(8,145,178,0.12),
+                rgba(17,26,43,0.75)
+            );
+            margin-bottom: 24px;
+        ">
+            <div style="
+                color: #67E8F9;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 2px;
+            ">
+                DATA TRUST COMMAND CENTER
+            </div>
+            <h1 style="
+                margin: 10px 0 8px 0;
+                font-size: 32px;
+                color: #F1F7FF;
+            ">
+                Welcome to SYNCFLOW
+            </h1>
+            <p style="
+                color: #B8C8DD;
+                font-size: 14px;
+                margin: 0;
+            ">
+                Monitor your data sources, investigate quality issues, and track reconciliation performance.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
     )
+
+    # Actual pipeline status from database
+    if pipeline_runs.empty:
+        pipeline_status = "NO RUN HISTORY"
+        status_color = "#FBBF24"
+
+    else:
+        latest_status = str(
+            pipeline_runs.iloc[0]["execution_status"]
+        ).upper()
+
+        if latest_status == "SUCCESS":
+            pipeline_status = "OPERATIONAL"
+            status_color = "#34D399"
+
+        elif latest_status == "FAILED":
+            pipeline_status = "LAST RUN FAILED"
+            status_color = "#FB7185"
+
+        else:
+            pipeline_status = latest_status
+            status_color = "#FBBF24"
+
+    st.markdown(
+        f"""
+        <div style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        ">
+            <span style="
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: {status_color};
+                display: inline-block;
+            "></span>
+            <span style="
+                color: {status_color};
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 1px;
+            ">
+                PIPELINE STATUS: {pipeline_status}
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    # KPI metrics
+    st.subheader("Platform Overview")
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Orders", total_orders)
-    c2.metric("Total Payments", total_payments)
-    c3.metric("Total Deliveries", total_deliveries)
+    c1.metric(
+        "Total Orders",
+        f"{total_orders:,}",
+        help="Records currently stored in the orders table."
+    )
+
+    c2.metric(
+        "Total Payments",
+        f"{total_payments:,}",
+        help="Records currently stored in the payments table."
+    )
+
+    c3.metric(
+        "Total Deliveries",
+        f"{total_deliveries:,}",
+        help="Records currently stored in the deliveries table."
+    )
 
     successful_runs = (
         int(
@@ -674,15 +951,22 @@ if page == "Overview":
         if not pipeline_runs.empty else 0
     )
 
-    c4.metric("Successful Runs", successful_runs)
+    c4.metric(
+        "Successful Runs",
+        f"{successful_runs:,}",
+        help="Successful pipeline runs in the displayed history."
+    )
 
     st.divider()
 
-    left, right = st.columns(2)
+    # Source data and reconciliation
+    st.subheader("Data Operations")
+
+    left, right = st.columns(2, gap="large")
 
     with left:
 
-        st.subheader("Source Data Volume")
+        st.markdown("#### Source Data Volume")
 
         volume = pd.DataFrame({
             "Dataset": ["Orders", "Payments", "Deliveries"],
@@ -697,17 +981,38 @@ if page == "Overview":
             volume,
             x="Dataset",
             y="Records",
-            text="Records"
+            text="Records",
+            color="Dataset",
+            color_discrete_sequence=[
+                "#60A5FA",
+                "#22D3EE",
+                "#34D399"
+            ]
+        )
+
+        fig.update_traces(
+            textposition="outside",
+            cliponaxis=False
+        )
+
+        fig.update_layout(
+            height=360,
+            showlegend=False,
+            yaxis_title="Number of Records",
+            xaxis_title="",
+            margin=dict(l=15, r=20, t=35, b=25),
+            bargap=0.45
         )
 
         st.plotly_chart(
             make_dark_chart(fig),
-            use_container_width=True
+            use_container_width=True,
+            config={"displayModeBar": False}
         )
 
     with right:
 
-        st.subheader("Payment Reconciliation")
+        st.markdown("#### Payment Reconciliation")
 
         counts = (
             payment_results["status"]
@@ -722,29 +1027,104 @@ if page == "Overview":
                 counts,
                 names="Status",
                 values="Records",
-                hole=0.55
+                hole=0.62,
+                color="Status",
+                color_discrete_map={
+                    "MATCHED": "#34D399",
+                    "AMOUNT_MISMATCH": "#FB7185",
+                    "PAYMENT_NOT_FOUND": "#FBBF24",
+                    "ORDER_NOT_FOUND": "#A78BFA"
+                }
+            )
+
+            fig.update_traces(
+                textposition="inside",
+                textinfo="percent",
+                hole=0.62
+            )
+
+            fig.update_layout(
+                height=360,
+                margin=dict(l=15, r=15, t=35, b=25),
+                legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=-0.15,
+                    xanchor="center",
+                    x=0.5
+                )
             )
 
             st.plotly_chart(
                 make_dark_chart(fig),
-                use_container_width=True
+                use_container_width=True,
+                config={"displayModeBar": False}
             )
+
+        else:
+            st.info("No payment reconciliation records available.")
 
     st.divider()
 
+    # Quality snapshot
     st.subheader("Data Quality Snapshot")
 
     q1, q2, q3 = st.columns(3)
 
-    q1.metric("Order Quality Score", f"{quality_score:.1f}%")
-    q2.metric("Clean Orders", clean_records)
-    q3.metric("Orders Requiring Attention", affected_records)
+    q1.metric(
+        "Order Quality Score",
+        f"{quality_score:.1f}%"
+    )
 
-    st.progress(int(round(quality_score)))
+    q2.metric(
+        "Clean Orders",
+        f"{clean_records:,}"
+    )
+
+    q3.metric(
+        "Orders Requiring Attention",
+        f"{affected_records:,}"
+    )
+
+    st.progress(
+        int(round(quality_score)),
+        text=f"Order quality: {quality_score:.1f}%"
+    )
+
+    st.caption(
+        "This score reflects the six order-level checks shown on the Data Quality page. "
+        "It is not yet a combined score across all three datasets."
+    )
 
     st.divider()
 
-    st.subheader("Recent Pipeline Runs")
+    # Dataset status
+    st.subheader("Source Dataset Summary")
+
+    dataset_summary = pd.DataFrame({
+        "Dataset": ["Orders", "Payments", "Deliveries"],
+        "Records": [
+            total_orders,
+            total_payments,
+            total_deliveries
+        ],
+        "Database Status": [
+            "Connected",
+            "Connected",
+            "Connected"
+        ]
+    })
+
+    st.dataframe(
+        dataset_summary,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.divider()
+
+    # Pipeline activity
+    st.subheader("Recent Pipeline Activity")
 
     if pipeline_runs.empty:
 
@@ -752,12 +1132,25 @@ if page == "Overview":
 
     else:
 
+        display_columns = [
+            column
+            for column in [
+                "run_id",
+                "pipeline_name",
+                "execution_status",
+                "records_processed",
+                "execution_time_seconds",
+                "started_at",
+                "completed_at"
+            ]
+            if column in pipeline_runs.columns
+        ]
+
         st.dataframe(
-            pipeline_runs.head(8),
+            pipeline_runs[display_columns].head(8),
             use_container_width=True,
             hide_index=True
         )
-
 
 # ============================================================
 # PAGE 2: DATA QUALITY
@@ -830,18 +1223,75 @@ elif page == "Data Quality":
 
         st.subheader("Issues by Category")
 
+        # Horizontal chart keeps long quality-check labels readable.
         fig = px.bar(
-            quality_breakdown,
-            x="Quality Check",
-            y="Issue Count",
-            text="Issue Count"
+            quality_breakdown.sort_values(
+                "Issue Count",
+                ascending=True
+            ),
+            x="Issue Count",
+            y="Quality Check",
+            orientation="h",
+            text="Issue Count",
+            color="Issue Count",
+            color_continuous_scale=[
+                "#2563EB",
+                "#22D3EE"
+            ],
+            title="Data Quality Issues by Check"
         )
 
-        fig.update_xaxes(tickangle=-25)
+        fig.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            marker_line_width=0,
+            textfont=dict(
+                family="Inter, sans-serif",
+                size=12,
+                color="#EAF2FF"
+            )
+        )
+
+        fig.update_layout(
+            height=430,
+            showlegend=False,
+            coloraxis_showscale=False,
+            title=dict(
+                text="Data Quality Issues by Check",
+                x=0.02,
+                xanchor="left",
+                font=dict(
+                    size=18,
+                    color="#EDF3FC"
+                )
+            ),
+            xaxis=dict(
+                title="Number of Affected Records",
+                rangemode="tozero",
+                showgrid=True,
+                gridcolor="rgba(148, 163, 184, 0.14)",
+                zeroline=False,
+                tickfont=dict(size=11)
+            ),
+            yaxis=dict(
+                title="",
+                autorange="reversed",
+                showgrid=False,
+                tickfont=dict(size=12)
+            ),
+            margin=dict(
+                l=20,
+                r=55,
+                t=70,
+                b=45
+            ),
+            bargap=0.38
+        )
 
         st.plotly_chart(
             make_dark_chart(fig),
-            use_container_width=True
+            use_container_width=True,
+            config={"displayModeBar": False, "responsive": True}
         )
 
     with right:
@@ -1406,8 +1856,633 @@ elif page == "Performance Analytics":
         st.info(
             "Pipeline execution history is unavailable."
         )
+# ============================================================
+# DATA TRUST PASSPORT
+# ============================================================
+
+elif page == "Data Trust Passport":
+
+    st.header("Data Trust Passport")
+
+    st.caption(
+        "A dataset-level snapshot of completeness, duplicates "
+        "and basic data health."
+    )
+
+    st.divider()
+
+    # Generate Trust Passport
+    passport = generate_trust_passport(
+        orders,
+        payments,
+        deliveries
+    )
+
+    # Overall metrics
+    total_records = int(passport["Total Records"].sum())
+
+    total_missing = int(passport["Missing Values"].sum())
+
+    total_duplicates = int(
+        passport["Duplicate Records"].sum()
+    )
+
+    healthy_datasets = int(
+        passport["Health Status"].eq("HEALTHY").sum()
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Total Records", total_records)
+    col2.metric("Missing Values", total_missing)
+    col3.metric("Duplicate Records", total_duplicates)
+    col4.metric("Healthy Datasets", healthy_datasets)
+
+    st.divider()
+
+    st.subheader("Dataset Trust Overview")
+
+    for _, row in passport.iterrows():
+
+        with st.container(border=True):
+
+            left, right = st.columns([3, 1])
+
+            with left:
+
+                st.subheader(row["Dataset"])
+                st.caption(f"Last Checked: {row['Last Checked']}")
+
+                st.write(
+                    
+                    f"Records: {row['Total Records']} | "
+                    f"Columns: {row['Total Columns']}"
+                    
+                )
+
+                st.write(
+                    f"Missing values: {row['Missing Values']} | "
+                    f"Duplicates: {row['Duplicate Records']}"
+                )
+
+            with right:
+                
+
+                if row["Health Status"] == "HEALTHY":
+                    st.success("HEALTHY")
+                    
+
+                elif row["Health Status"] == "NO DATA":
+                    st.warning("NO DATA")
+                    
+
+                else:
+                    st.warning("NEEDS REVIEW")
+                    
+                    
+
+    st.divider()
+
+    st.subheader("Trust Passport Details")
+
+    st.dataframe(
+        passport,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Trust Passport",
+        csv_bytes(passport),
+        file_name="syncflow_trust_passport.csv",
+        mime="text/csv"
+    )
+
+    st.info(
+        "Note: HEALTHY currently means no missing values or "
+        "duplicate rows were detected. Other validation rules "
+        "are not included in this status yet."
+    )
+    # ============================================================
+# DATA TRUST PASSPORT
+# ============================================================
+elif page == "Data Trust Passport":
+
+    st.header("Data Trust Passport")
+    st.caption(
+        "A dataset-level overview of completeness, uniqueness, "
+        "quality and freshness."
+    )
+
+    st.divider()
+
+    # Generate the passport for all three datasets
+    passport = generate_trust_passport(
+        orders,
+        payments,
+        deliveries
+    )
+
+    # Summary metrics
+    total_records = int(passport["Total Records"].sum())
+    total_missing = int(passport["Missing Values"].sum())
+    total_duplicates = int(passport["Duplicate Records"].sum())
+
+    healthy_datasets = int(
+        passport["Health Status"].eq("HEALTHY").sum()
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Total Records", total_records)
+    col2.metric("Missing Values", total_missing)
+    col3.metric("Duplicate Records", total_duplicates)
+    col4.metric("Healthy Datasets", healthy_datasets)
+
+    st.divider()
+
+    # Dataset overview
+    st.subheader("Dataset Trust Overview")
+
+    for _, row in passport.iterrows():
+
+        with st.container(border=True):
+
+            left, right = st.columns([3, 1])
+
+            with left:
+
+                st.subheader(row["Dataset"])
+
+                st.write(
+                    f"Records: {row['Total Records']} | "
+                    f"Columns: {row['Total Columns']}"
+                )
+
+                st.write(
+                    f"Missing Values: {row['Missing Values']} | "
+                    f"Duplicates: {row['Duplicate Records']}"
+                )
+
+                st.caption(
+                    f"Last Checked: {row['Last Checked']}"
+                )
+
+                st.write(
+                    f"Completeness: {row['Completeness (%)']}%"
+                )
+
+                st.progress(
+                    min(
+                        100,
+                        max(
+                            0,
+                            int(row["Completeness (%)"])
+                        )
+                    )
+                )
+
+                st.write(
+                    f"Uniqueness: {row['Uniqueness (%)']}%"
+                )
+
+                st.write(
+                    f"Quality Score: {row['Quality Score (%)']}%"
+                )
+
+            with right:
+
+                # Health status
+                if row["Health Status"] == "HEALTHY":
+                    st.success("HEALTHY")
+
+                elif row["Health Status"] == "NO DATA":
+                    st.warning("NO DATA")
+
+                elif row["Health Status"] == "MODERATE":
+                    st.warning("MODERATE")
+
+                else:
+                    st.error("NEEDS REVIEW")
+
+                # Freshness status
+                if row["Freshness Status"] == "FRESH":
+                    st.success("FRESH")
+                else:
+                    st.warning("NO DATA")
+
+    st.divider()
+
+    # Detailed passport table
+    st.subheader("Trust Passport Details")
+
+    st.dataframe(
+        passport,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Download report
+    st.download_button(
+        "Download Trust Passport",
+        csv_bytes(passport),
+        file_name="syncflow_trust_passport.csv",
+        mime="text/csv"
+    )
+
+    st.info(
+        "Note: Freshness currently indicates whether records exist. "
+        "Last Checked is the time this passport was generated. "
+        "The quality score currently measures completeness and uniqueness, "
+        "not every possible data validation rule."
+    )
+
+# ============================================================
+# IMPACT RADAR
+# ============================================================
+
+elif page == "Impact Radar":
+
+    st.header("Impact Radar")
+
+    st.caption(
+        "Identify data issues affecting related datasets."
+    )
+
+    impact_data = generate_impact_radar(
+        orders,
+        payments,
+        deliveries
+    )
+
+    if impact_data.empty:
+
+        st.success(
+            "No cross-dataset reference issues detected."
+        )
+
+    else:
+
+        total_issues = len(impact_data)
+        affected_records = int(
+            impact_data["Affected Records"].sum()
+        )
+
+        high_issues = int(
+            (impact_data["Severity"] == "HIGH").sum()
+        )
+
+        medium_issues = int(
+            (impact_data["Severity"] == "MEDIUM").sum()
+        )
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric("Impact Categories", total_issues)
+        col2.metric("Affected Records", affected_records)
+        col3.metric("High Severity", high_issues)
+        col4.metric("Medium Severity", medium_issues)
+
+        st.divider()
+
+        st.subheader("Impact Distribution")
+
+        severity_summary = (
+            impact_data["Severity"]
+            .value_counts()
+            .rename_axis("Severity")
+            .reset_index(name="Issues")
+        )
+
+        fig = px.bar(
+            severity_summary,
+            x="Severity",
+            y="Issues",
+            color="Severity",
+            text="Issues",
+            color_discrete_map={
+                "HIGH": "#FB7185",
+                "MEDIUM": "#FBBF24"
+            }
+        )
+
+        fig.update_traces(textposition="outside")
+
+        st.plotly_chart(
+            make_dark_chart(fig),
+            use_container_width=True
+        )
+
+        st.divider()
+
+        st.subheader("Cross-Dataset Impact Details")
+
+        selected_severity = st.selectbox(
+            "Filter by severity",
+            ["All", "HIGH", "MEDIUM"]
+        )
+
+        displayed_impacts = impact_data.copy()
+
+        if selected_severity != "All":
+
+            displayed_impacts = displayed_impacts[
+                displayed_impacts["Severity"]
+                == selected_severity
+            ]
+
+        st.dataframe(
+            displayed_impacts,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "Download Impact Report",
+            csv_bytes(impact_data),
+            file_name="syncflow_impact_radar.csv",
+            mime="text/csv"
+        )
+
+# ============================================================
+# INVESTIGATION WORKBENCH
+# ============================================================
+
+elif page == "Investigation Workbench":
+
+    st.header("Investigation Workbench")
+
+    st.caption(
+        "Investigate cross-dataset data quality issues "
+        "and inspect the affected records."
+    )
+
+    issue_options = [
+        "Missing Order References in Payments",
+        "Missing Order References in Deliveries",
+        "Orders Without Payments",
+        "Orders Without Deliveries"
+    ]
+
+    selected_issue = st.selectbox(
+        "Select an issue to investigate",
+        issue_options
+    )
+
+    investigation_data = investigate_data_issue(
+        orders,
+        payments,
+        deliveries,
+        selected_issue
+    )
+
+    st.divider()
+
+    if investigation_data.empty:
+
+        st.success(
+            "No affected records found for this issue."
+        )
+
+    else:
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Affected Records",
+            len(investigation_data)
+        )
+
+        col2.metric(
+            "Selected Investigation",
+            selected_issue
+        )
+
+        st.subheader("Investigation Results")
+
+        st.dataframe(
+            investigation_data,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "Download Investigation Report",
+            csv_bytes(investigation_data),
+            file_name="syncflow_investigation_report.csv",
+            mime="text/csv"
+        )
+
+# ============================================================
+# REPLAY & COMPARE LAB
+# ============================================================
+
+elif page == "Replay & Compare Lab":
+
+    st.header("Replay & Compare Lab")
+
+    st.caption(
+        "Compare historical SYNCFLOW pipeline executions."
+    )
+
+    if pipeline_runs.empty:
+
+        st.warning("No pipeline execution history available.")
+
+    elif len(pipeline_runs) < 2:
+
+        st.info(
+            "At least two pipeline runs are required for comparison."
+        )
+
+    else:
+
+        run_ids = pipeline_runs["run_id"].tolist()
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            first_run_id = st.selectbox(
+                "Select First Run",
+                run_ids,
+                index=0
+            )
+
+        with col2:
+            second_run_id = st.selectbox(
+                "Select Second Run",
+                run_ids,
+                index=1
+            )
+
+        if first_run_id == second_run_id:
+
+            st.warning("Please select two different pipeline runs.")
+
+        else:
+
+            comparison = compare_pipeline_runs(
+                pipeline_runs,
+                first_run_id,
+                second_run_id
+            )
+
+            if comparison.empty:
+
+                st.error("Unable to compare the selected runs.")
+
+            else:
+
+                st.subheader("Pipeline Run Comparison")
+
+                st.dataframe(
+                    comparison,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.download_button(
+                    "Download Comparison Report",
+                    csv_bytes(comparison),
+                    file_name="syncflow_run_comparison.csv",
+                    mime="text/csv"
+                )
+
+# ============================================================
+# QUALITY SCENARIO SIMULATOR
+# ============================================================
+
+elif page == "Quality Scenario Simulator":
+
+    st.header("Quality Scenario Simulator")
+
+    st.caption(
+        "Test proposed data-quality rules without modifying "
+        "your original dataset."
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        minimum_quantity = st.number_input(
+            "Minimum Allowed Quantity",
+            min_value=1,
+            value=1,
+            step=1
+        )
+
+    with col2:
+        minimum_unit_price = st.number_input(
+            "Minimum Allowed Unit Price",
+            min_value=1.0,
+            value=1.0,
+            step=10.0
+        )
+
+    require_customer_id = st.checkbox(
+        "Require Customer ID",
+        value=True
+    )
+
+    st.divider()
+
+    if st.button("Run Quality Simulation"):
+
+        scenario_results = simulate_quality_scenario(
+            orders,
+            minimum_quantity,
+            minimum_unit_price,
+            require_customer_id
+        )
+
+        passed_records = int(
+            (scenario_results["Scenario Status"] == "PASS").sum()
+        )
+
+        failed_records = int(
+            (scenario_results["Scenario Status"] == "FAIL").sum()
+        )
+
+        total_records = len(scenario_results)
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total Records", total_records)
+        col2.metric("Passed Records", passed_records)
+        col3.metric("Failed Records", failed_records)
+
+        st.subheader("Simulation Results")
+
+        st.dataframe(
+            scenario_results,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "Download Scenario Report",
+            csv_bytes(scenario_results),
+            file_name="syncflow_scenario_report.csv",
+            mime="text/csv"
+        )
 
 
+# ============================================================
+# RELIABILITY JOURNAL
+# ============================================================
+
+elif page == "Reliability Journal":
+
+    st.header("Reliability Journal")
+
+    st.caption(
+        "Review historical pipeline executions and recorded incidents."
+    )
+
+    journal = generate_reliability_journal(pipeline_runs)
+
+    if journal.empty:
+
+        st.info("No pipeline history is available yet.")
+
+    else:
+
+        high_count = int(
+            (journal["Incident Severity"] == "HIGH").sum()
+        )
+
+        medium_count = int(
+            (journal["Incident Severity"] == "MEDIUM").sum()
+        )
+
+        low_count = int(
+            (journal["Incident Severity"] == "LOW").sum()
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("High Severity", high_count)
+        col2.metric("Medium Severity", medium_count)
+        col3.metric("Low Severity", low_count)
+
+        st.divider()
+
+        st.subheader("Pipeline Reliability History")
+
+        st.dataframe(
+            journal,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "Download Reliability Journal",
+            csv_bytes(journal),
+            file_name="syncflow_reliability_journal.csv",
+            mime="text/csv"
+        )
+
+    
 # ============================================================
 # PAGE 8: SOURCE DATASETS
 # ============================================================
