@@ -1,32 +1,45 @@
 # SYNCFLOW – Multi-Source Data Quality & Reconciliation Platform
 
-SYNCFLOW is a Python-based data engineering project designed to ingest, clean, validate, and reconcile data from multiple sources. It uses PostgreSQL for data storage and Streamlit for interactive data visualization and monitoring.
+**SYNCFLOW** is a Python-based data engineering project that ingests, cleans, validates, and reconciles data from multiple sources. It uses PostgreSQL for data storage and Streamlit for interactive monitoring and visualization.
+
+The platform focuses on data quality, cross-source reconciliation, database consistency, and pipeline reliability.
 
 ## Key Features
 
-- **Multi-Source Data Ingestion:** Loads orders, payments, and deliveries from CSV files.
-- **Data Cleaning:** Handles duplicate records, missing values, and invalid data.
-- **Data Profiling:** Analyzes dataset structure, data types, missing values, and duplicates.
-- **Payment Reconciliation:** Compares order amounts with successful payment records and identifies mismatches.
-- **Delivery Reconciliation:** Identifies matching and missing delivery records.
+### Data Engineering
+- **Multi-Source Data Ingestion:** Loads orders, payments, and deliveries from CSV datasets.
+- **Data Cleaning:** Identifies duplicate records, missing values, and invalid data.
+- **Data Profiling:** Examines dataset structure, data types, missing values, and duplicates.
+- **Data Reconciliation:** Compares orders with payment and delivery records.
+- **Database Integration:** Stores validated orders, payment records, and delivery records in PostgreSQL.
+
+### Data Quality & Reliability
 - **Data Quality Checks:** Detects missing values, invalid quantities, dates, and unmatched records.
-- **Advanced Quality Analysis:** Identifies additional data quality issues across datasets.
-- **PostgreSQL Integration:** Stores source data and reconciliation results.
-- **Pipeline Logging:** Records pipeline execution status and duration.
+- **Advanced Quality Analysis:** Performs additional cross-dataset quality checks.
+- **Record-Level Validation:** Compares CSV records against PostgreSQL records to identify missing, unexpected, and changed records.
+- **Database Change Detection:** Identifies newly inserted, updated, and unchanged records.
+- **Pipeline Logging:** Tracks pipeline execution status, timestamps, and errors.
 - **Performance Monitoring:** Measures pipeline execution time.
-- **Interactive Dashboard:** Displays data quality metrics, reconciliation results, pipeline history, and performance analytics.
-- **Automated Testing:** Includes 11 passing tests using pytest.
+
+### Dashboard & Monitoring
+- **Interactive Dashboard:** Built with Streamlit and Plotly.
+- **Data Quality Dashboard:** Displays quality metrics and validation results.
+- **Reconciliation Monitoring:** Presents payment and delivery exceptions.
+- **Pipeline History:** Tracks previous execution results.
+- **Performance Analytics:** Displays pipeline performance information.
 
 ## Technology Stack
 
-- Python 3.13
-- Pandas
-- PostgreSQL
-- SQL
-- Streamlit
-- Plotly
-- Pytest
-- VS Code
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Data processing and pipeline development |
+| Pandas | Data manipulation and analysis |
+| PostgreSQL | Relational database |
+| SQL | Database operations |
+| Streamlit | Interactive dashboard |
+| Plotly | Data visualization |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
 
 ## Project Structure
 
@@ -51,13 +64,20 @@ SYNCFLOW/
 │   ├── quality_report.py
 │   ├── pipeline_logger.py
 │   ├── advanced_quality.py
-│   └── performance_monitor.py
+│   ├── performance_monitor.py
+│   ├── trust_passport.py
+│   ├── impact_radar.py
+│   ├── investigation_workbench.py
+│   ├── replay_compare.py
+│   ├── scenario_simulator.py
+│   └── reliability_journal.py
 │
 ├── tests/
 │   ├── test_cleaning.py
 │   ├── test_reconciliation.py
 │   ├── test_delivery_reconciliation.py
-│   └── test_advanced_quality.py
+│   ├── test_advanced_quality.py
+│   └── test_data_validation.py
 │
 ├── reports/
 ├── main.py
@@ -99,13 +119,13 @@ pip install -r requirements.txt
 
 ### 5. Configure PostgreSQL
 
-Create a PostgreSQL database named:
+Create a PostgreSQL database:
 
 ```sql
 CREATE DATABASE syncflow_db;
 ```
 
-Configure your database credentials in a root-level `.env` file:
+Configure your root-level `.env` file:
 
 ```env
 DB_HOST=localhost
@@ -117,49 +137,31 @@ DB_PASSWORD=your_password
 
 Create the required database tables using the project's database SQL setup.
 
-### 6. Run the data pipeline
+### 6. Run the complete pipeline
 
 ```bash
 python main.py
 ```
 
-### 7. Load data into PostgreSQL
+The pipeline performs data ingestion, cleaning, payment reconciliation, delivery reconciliation, database loading, quality reporting, and record-level database validation.
 
-```bash
-python -m src.database_loader
-```
-
-### 8. Run data validation
-
-```bash
-python -m src.data_validation
-```
-
-### 9. Generate the data quality report
-
-```bash
-python -m src.quality_report
-```
-
-### 10. Launch the dashboard
+### 7. Launch the dashboard
 
 ```bash
 python -m streamlit run dashboard.py
 ```
 
-## Run Automated Tests
-
-Execute:
+### 8. Run automated tests
 
 ```bash
 python -m pytest -v
 ```
 
-Latest test result:
-
-**11 passed in 1.54 seconds**
+**Latest verified test result: 19 passed.**
 
 ## Dashboard Modules
+
+The dashboard includes the following modules:
 
 1. Overview
 2. Data Quality
@@ -168,20 +170,42 @@ Latest test result:
 5. Delivery Reconciliation
 6. Pipeline History
 7. Performance Analytics
-8. Source Datasets
+8. Data Trust Passport
+9. Impact Radar
+10. Investigation Workbench
+11. Replay & Compare Lab
+12. Quality Scenario Simulator
+13. Reliability Journal
+14. Source Datasets
+
+## Key Project Outcomes
+
+The current sample dataset demonstrates:
+
+| Metric | Result |
+|---|---:|
+| Original order records | 10 |
+| Valid orders | 7 |
+| Rejected orders | 2 |
+| Duplicate rows removed | 1 |
+| Payment records | 10 |
+| Delivery records | 10 |
+| Automated tests passed | 19 |
 
 ## Learning Outcomes
 
 This project demonstrates practical implementation of:
 
-- Python-based data processing
+- Python programming and data processing
 - SQL and PostgreSQL database operations
-- Data quality validation
-- ETL pipeline concepts
-- Data reconciliation
-- Pipeline monitoring
-- Interactive data visualization
-- Automated testing
+- ETL pipeline development
+- Data cleaning and profiling
+- Payment and delivery reconciliation
+- Record-level data validation
+- Database change detection
+- Pipeline monitoring and logging
+- Interactive dashboard development
+- Automated testing with Pytest
 
 ## Author
 
