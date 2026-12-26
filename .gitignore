@@ -21,3 +21,5 @@ __pycache__/
 # Generated data
 data/processed/*
 data/rejected/*
+# Temporary dashboard backup
+src/dashboard_backup.py
