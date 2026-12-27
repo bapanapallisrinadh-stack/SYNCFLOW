@@ -1,37 +1,65 @@
 
 import os
-import psycopg2
-
-from dotenv import load_dotenv
 from pathlib import Path
 
+import psycopg2
+from dotenv import load_dotenv
 
-# Find project directory
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Load environment variables
 load_dotenv(BASE_DIR / ".env", override=True)
 
 
+def get_config(key):
+    value = os.getenv(key)
+
+    if value:
+        return value
+
+    try:
+        import streamlit as st
+        return st.secrets.get(key)
+    except Exception:
+        return None
+
 
 def get_db_connection():
+    required_variables = [
+        "DB_HOST",
+        "DB_PORT",
+        "DB_NAME",
+        "DB_USER",
+        "DB_PASSWORD"
+    ]
+
+    config = {
+        key: get_config(key)
+        for key in required_variables
+    }
+
+    missing = [
+        key for key, value in config.items()
+        if not value
+    ]
+
+    if missing:
+        print("Missing database settings:", missing)
+        return None
 
     try:
         connection = psycopg2.connect(
-            host=os.getenv("DB_HOST"),
-            port=os.getenv("DB_PORT"),
-            database=os.getenv("DB_NAME"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASSWORD")
+            host=config["DB_HOST"],
+            port=int(config["DB_PORT"]),
+            database=config["DB_NAME"],
+            user=config["DB_USER"],
+            password=config["DB_PASSWORD"],
+            sslmode=get_config("DB_SSLMODE") or "require",
+            connect_timeout=10
         )
 
         print("PostgreSQL connected successfully!")
-
         return connection
 
-    except psycopg2.Error as error:
-
+    except (psycopg2.Error, ValueError) as error:
         print("Database connection failed!")
         print("Error:", error)
-
         return None
