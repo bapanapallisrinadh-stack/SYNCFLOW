@@ -12,12 +12,12 @@ The platform focuses on data quality, cross-source reconciliation, database cons
 - **Data Profiling:** Examines dataset structure, data types, missing values, and duplicates.
 - **Data Reconciliation:** Compares orders with payment and delivery records.
 - **Database Integration:** Stores validated orders, payment records, and delivery records in PostgreSQL.
+- **Database Change Detection:** Identifies newly inserted, updated, and unchanged records.
 
 ### Data Quality & Reliability
 - **Data Quality Checks:** Detects missing values, invalid quantities, dates, and unmatched records.
 - **Advanced Quality Analysis:** Performs additional cross-dataset quality checks.
 - **Record-Level Validation:** Compares CSV records against PostgreSQL records to identify missing, unexpected, and changed records.
-- **Database Change Detection:** Identifies newly inserted, updated, and unchanged records.
 - **Pipeline Logging:** Tracks pipeline execution status, timestamps, and errors.
 - **Performance Monitoring:** Measures pipeline execution time.
 
@@ -27,6 +27,7 @@ The platform focuses on data quality, cross-source reconciliation, database cons
 - **Reconciliation Monitoring:** Presents payment and delivery exceptions.
 - **Pipeline History:** Tracks previous execution results.
 - **Performance Analytics:** Displays pipeline performance information.
+- **Investigation Tools:** Supports issue investigation and quality scenario analysis.
 
 ## Technology Stack
 
@@ -71,6 +72,8 @@ SYNCFLOW/
 │   ├── replay_compare.py
 │   ├── scenario_simulator.py
 │   └── reliability_journal.py
+├── database/
+│   └── schema.sql
 │
 ├── tests/
 │   ├── test_cleaning.py
@@ -83,77 +86,165 @@ SYNCFLOW/
 ├── main.py
 ├── dashboard.py
 ├── requirements.txt
-├── .env
+├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
 ## Installation and Setup
 
+### Prerequisites
+
+- Python 3.13
+- PostgreSQL
+- Git
+- Visual Studio Code (recommended)
+- pgAdmin 4 (optional)
+
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/bapanapallisrinadh-stack/SYNCFLOW.git
 cd SYNCFLOW
 ```
 
 ### 2. Create a virtual environment
 
-```bash
-python -m venv venv
+```powershell
+python -m venv .venv
 ```
 
-### 3. Activate the environment
+### 3. Activate the virtual environment
 
-Windows PowerShell:
+For Windows PowerShell:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### 4. Install dependencies
 
-```bash
-pip install -r requirements.txt
+```powershell
+python -m pip install -r requirements.txt
 ```
 
-### 5. Configure PostgreSQL
+### 5. ### 5. Configure PostgreSQL
 
-Create a PostgreSQL database:
+SYNCFLOW uses PostgreSQL to store source datasets, reconciliation results, and pipeline execution history.
+
+**Step 1: Create the database**
+
+Open pgAdmin 4 and create a database named:
 
 ```sql
-CREATE DATABASE syncflow_db;
+syncflow_db
 ```
 
-Configure your root-level `.env` file:
+**Step 2: Configure environment variables**
+
+Create a `.env` file in the project root using `.env.example` as a template.
+
+Configure your PostgreSQL connection:
 
 ```env
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=syncflow_db
 DB_USER=postgres
-DB_PASSWORD=your_password
+DB_PASSWORD=your_password_here
 ```
 
-Create the required database tables using the project's database SQL setup.
+Replace the placeholder password with your local PostgreSQL password. Never commit `.env` to GitHub.
 
-### 6. Run the complete pipeline
+**Step 3: Initialize the database schema**
+
+1. Open pgAdmin 4.
+2. Select the `syncflow_db` database.
+3. Open Query Tool.
+4. Open the project's `database/schema.sql` file.
+5. Execute the SQL script.
+
+The schema creates the required tables and indexes:
+
+- `orders`
+- `payments`
+- `deliveries`
+- `reconciliation_results`
+- `pipeline_runs`
+
+**Step 4: Run the pipeline**
+
+From the project root, execute:
 
 ```bash
 python main.py
 ```
 
-The pipeline performs data ingestion, cleaning, payment reconciliation, delivery reconciliation, database loading, quality reporting, and record-level database validation.
+SYNCFLOW will process the input datasets, perform data quality checks and reconciliation, load validated records into PostgreSQL, and record pipeline execution details.
 
-### 7. Launch the dashboard
 
-```bash
+
+### 6. Configure environment variables
+
+Copy `.env.example` and create a new file named `.env` in the project root.
+
+Configure your local database credentials:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=syncflow_db
+DB_USER=postgres
+DB_PASSWORD=your_password_here
+```
+
+Replace the password placeholder with your local PostgreSQL password.
+
+**Security:** Never upload `.env` to GitHub. The repository includes `.env.example` as a configuration template.
+
+### 7. Initialize database tables
+
+Create the required PostgreSQL tables before running the pipeline.
+
+The database must contain these tables:
+
+- `orders`
+- `payments`
+- `deliveries`
+- `reconciliation_results`
+- `pipeline_runs`
+
+Use the project's database schema definitions to initialize these tables. Do not run the pipeline until the required tables exist.
+
+### 8. Run the complete pipeline
+
+```powershell
+python main.py
+```
+
+The pipeline performs:
+
+1. Data ingestion
+2. Data cleaning
+3. Payment reconciliation
+4. Delivery reconciliation
+5. Pipeline summary generation
+6. PostgreSQL database loading
+7. Data quality reporting
+8. Record-level database validation
+9. Pipeline execution logging
+
+### 9. Launch the dashboard
+
+```powershell
 python -m streamlit run dashboard.py
 ```
 
-### 8. Run automated tests
+The Streamlit dashboard provides interactive monitoring and analysis of the pipeline.
 
-```bash
+### 10. Run automated tests
+
+```powershell
 python -m pytest -v
 ```
 
@@ -161,7 +252,7 @@ python -m pytest -v
 
 ## Dashboard Modules
 
-The dashboard includes the following modules:
+The SYNCFLOW dashboard includes 14 modules:
 
 1. Overview
 2. Data Quality
@@ -207,6 +298,17 @@ This project demonstrates practical implementation of:
 - Interactive dashboard development
 - Automated testing with Pytest
 
+## Future Enhancements
+
+- Automated pipeline scheduling
+- GitHub Actions continuous integration
+- Expanded integration and end-to-end testing
+- Configurable data quality rules
+- Improved deployment and monitoring
+- Dashboard screenshots and architecture documentation
+
 ## Author
 
 Developed as a practical Data Engineering portfolio project.
+**GitHub Repository:**
+https://github.com/bapanapallisrinadh-stack/SYNCFLOW
