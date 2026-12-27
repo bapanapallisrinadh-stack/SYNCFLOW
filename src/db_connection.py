@@ -45,6 +45,15 @@ def get_db_connection():
         print("Missing database settings:", missing)
         return None
 
+    # Safe diagnostic messages
+    print("Checking database configuration...")
+    print("DB_HOST available:", bool(config["DB_HOST"]))
+    print("DB_PORT available:", bool(config["DB_PORT"]))
+    print("DB_NAME available:", bool(config["DB_NAME"]))
+    print("DB_USER available:", bool(config["DB_USER"]))
+    print("DB_PASSWORD available:", bool(config["DB_PASSWORD"]))
+    print("DB_SSLMODE:", get_config("DB_SSLMODE") or "require")
+
     try:
         connection = psycopg2.connect(
             host=config["DB_HOST"],
