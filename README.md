@@ -1,6 +1,7 @@
 <p align="center">
   <img src="screenshots/syncflow-banner.png" width="100%" alt="SYNCFLOW Banner">
 </p>
+
 # SYNCFLOW
 ### Multi-Source Data Quality & Reconciliation Platform
 
