@@ -1,4 +1,6 @@
+
 import pandas as pd
+from pathlib import Path
 
 
 def run_advanced_quality_checks(orders, payments, deliveries):
@@ -39,44 +41,44 @@ def run_advanced_quality_checks(orders, payments, deliveries):
         orders["product_id"].isna().sum()
     )
 
+    order_dates = pd.to_datetime(
+        orders["order_date"],
+        errors="coerce"
+    )
+
     add_issue(
         "orders",
         "order_date",
         "Missing or invalid order dates",
-        pd.to_datetime(
-            orders["order_date"],
-            errors="coerce"
-        ).isna().sum()
+        order_dates.isna().sum()
+    )
+
+    quantities = pd.to_numeric(
+        orders["quantity"],
+        errors="coerce"
     )
 
     add_issue(
         "orders",
         "quantity",
         "Missing or non-positive quantities",
-        (
-            orders["quantity"].isna()
-            | (pd.to_numeric(
-                orders["quantity"],
-                errors="coerce"
-            ) <= 0)
-        ).sum()
+        (quantities.isna() | (quantities <= 0)).sum()
+    )
+
+    unit_prices = pd.to_numeric(
+        orders["unit_price"],
+        errors="coerce"
     )
 
     add_issue(
         "orders",
         "unit_price",
         "Missing or non-positive unit prices",
-        (
-            orders["unit_price"].isna()
-            | (pd.to_numeric(
-                orders["unit_price"],
-                errors="coerce"
-            ) <= 0)
-        ).sum()
+        (unit_prices.isna() | (unit_prices <= 0)).sum()
     )
 
     # --------------------------------
-    # PAYMENTS DATA QUALITY CHECKS
+    # PAYMENT DATA QUALITY CHECKS
     # --------------------------------
 
     add_issue(
@@ -86,21 +88,92 @@ def run_advanced_quality_checks(orders, payments, deliveries):
         payments["payment_id"].duplicated().sum()
     )
 
+    payment_amounts = pd.to_numeric(
+        payments["payment_amount"],
+        errors="coerce"
+    )
+
     add_issue(
         "payments",
         "payment_amount",
         "Missing or non-positive payment amounts",
         (
-            payments["payment_amount"].isna()
-            | (pd.to_numeric(
-                payments["payment_amount"],
-                errors="coerce"
-            ) <= 0)
+            payment_amounts.isna()
+            | (payment_amounts <= 0)
         ).sum()
     )
 
+    # Check payments without matching orders
+    payment_order_check = payments.merge(
+        orders[["order_id"]].drop_duplicates(),
+        on="order_id",
+        how="left",
+        indicator=True
+    )
+
+    unmatched_payments = (
+        payment_order_check["_merge"] == "left_only"
+    ).sum()
+
+    add_issue(
+        "payments",
+        "order_id",
+        "Payment order not found",
+        unmatched_payments
+    )
+
+    # Check payment amount mismatches
+    order_amounts = orders[
+        ["order_id", "quantity", "unit_price"]
+    ].copy()
+
+    order_amounts["expected_amount"] = (
+        pd.to_numeric(
+            order_amounts["quantity"],
+            errors="coerce"
+        )
+        *
+        pd.to_numeric(
+            order_amounts["unit_price"],
+            errors="coerce"
+        )
+    )
+
+    payment_comparison = payments[
+        ["order_id", "payment_amount"]
+    ].copy()
+
+    payment_comparison["payment_amount"] = pd.to_numeric(
+        payment_comparison["payment_amount"],
+        errors="coerce"
+    )
+
+    payment_comparison = payment_comparison.merge(
+        order_amounts[["order_id", "expected_amount"]],
+        on="order_id",
+        how="inner"
+    )
+
+    mismatched_payments = (
+        payment_comparison["payment_amount"].notna()
+        & payment_comparison["expected_amount"].notna()
+        & (
+            (
+                payment_comparison["payment_amount"]
+                - payment_comparison["expected_amount"]
+            ).abs() > 0.01
+        )
+    ).sum()
+
+    add_issue(
+        "payments",
+        "payment_amount",
+        "Payment amount does not match order amount",
+        mismatched_payments
+    )
+
     # --------------------------------
-    # DELIVERIES DATA QUALITY CHECKS
+    # DELIVERY DATA QUALITY CHECKS
     # --------------------------------
 
     add_issue(
@@ -110,16 +183,45 @@ def run_advanced_quality_checks(orders, payments, deliveries):
         deliveries["delivery_id"].duplicated().sum()
     )
 
-    valid_statuses = ["Shipped", "Pending", "Delivered"]
+    valid_statuses = [
+        "Shipped",
+        "Pending",
+        "Delivered"
+    ]
+
+    delivery_statuses = (
+        deliveries["delivery_status"]
+        .astype("string")
+        .str.strip()
+    )
 
     add_issue(
         "deliveries",
         "delivery_status",
         "Missing or invalid delivery statuses",
         (
-            deliveries["delivery_status"].isna()
-            | ~deliveries["delivery_status"].isin(valid_statuses)
+            delivery_statuses.isna()
+            | ~delivery_statuses.isin(valid_statuses)
         ).sum()
+    )
+
+    # Check deliveries without matching orders
+    delivery_order_check = deliveries.merge(
+        orders[["order_id"]].drop_duplicates(),
+        on="order_id",
+        how="left",
+        indicator=True
+    )
+
+    unmatched_deliveries = (
+        delivery_order_check["_merge"] == "left_only"
+    ).sum()
+
+    add_issue(
+        "deliveries",
+        "order_id",
+        "Delivery order not found",
+        unmatched_deliveries
     )
 
     # --------------------------------
@@ -139,6 +241,10 @@ def run_advanced_quality_checks(orders, payments, deliveries):
     return report
 
 
+# --------------------------------
+# STANDALONE EXECUTION
+# --------------------------------
+
 if __name__ == "__main__":
 
     from src.ingestion import load_datasets
@@ -152,7 +258,7 @@ if __name__ == "__main__":
     )
 
     print("\nADVANCED DATA QUALITY REPORT")
-    print("=" * 50)
+    print("=" * 60)
 
     if report.empty:
         print("No data quality issues detected.")
@@ -160,8 +266,11 @@ if __name__ == "__main__":
     else:
         print(report.to_string(index=False))
 
+    output_dir = Path("reports")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
     report.to_csv(
-        "reports/advanced_quality_report.csv",
+        output_dir / "advanced_quality_report.csv",
         index=False
     )
 
