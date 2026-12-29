@@ -1,8 +1,9 @@
-# SYNCFLOW
-### Multi-Source Data Quality & Reconciliation Platform
 <p align="center">
   <img src="screenshots/syncflow-banner.png" width="100%" alt="SYNCFLOW Banner">
 </p>
+# SYNCFLOW
+### Multi-Source Data Quality & Reconciliation Platform
+
 
 SYNCFLOW is a Python-based data quality and reconciliation platform designed to validate data from multiple sources, identify inconsistencies, reconcile business records, and monitor pipeline execution.
 
