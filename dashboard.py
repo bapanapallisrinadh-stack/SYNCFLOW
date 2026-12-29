@@ -388,6 +388,28 @@ def make_dark_chart(fig):
 
 
 # ============================================================
+# DATABASE CONNECTION DIAGNOSTIC
+# ============================================================
+
+with st.sidebar:
+    if st.button("Test Database Connection", use_container_width=True):
+        test_connection = get_db_connection()
+        if test_connection is not None:
+            try:
+                with test_connection.cursor() as cursor:
+                    cursor.execute("SELECT current_database(), current_user;")
+                    database_name, database_user = cursor.fetchone()
+                st.success("Database connection successful.")
+                st.caption(f"Database: {database_name} | User: {database_user}")
+            except Exception as error:
+                st.error(f"Database test query failed: {error}")
+            finally:
+                test_connection.close()
+        else:
+            st.error("Database connection failed. Check Streamlit Secrets and Aiven settings.")
+
+
+# ============================================================
 # LOAD DATA
 # ============================================================
 
@@ -650,7 +672,7 @@ invalid_orders = orders.loc[issue_mask].copy()
 
 
 # ============================================================
-# SIDEBAR NAVIGATION - ALL 8 PAGES
+# SIDEBAR NAVIGATION - ALL 14 PAGES
 # ============================================================
 
 st.sidebar.markdown("# 🔄 SYNCFLOW")
@@ -661,9 +683,7 @@ st.sidebar.caption(
 
 st.sidebar.divider()
 
-page = st.sidebar.radio(
-    "NAVIGATION",
-    [
+pages = [
     "Overview",
     "Data Quality",
     "Advanced Quality",
@@ -679,14 +699,47 @@ page = st.sidebar.radio(
     "Reliability Journal",
     "Source Datasets"
 ]
-)
+
 page = st.sidebar.radio(
     "Select Dashboard Section",
-    options=page,
+    options=pages,
     index=0,
     key="dashboard_navigation"
 )
+st.sidebar.divider()
 
+if st.sidebar.button("🔌 Test Database Connection"):
+    connection = get_db_connection()
+
+    if connection:
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT
+                    current_database(),
+                    current_user,
+                    NOW();
+            """)
+
+            result = cursor.fetchone()
+
+            st.sidebar.success("Database connected successfully!")
+            st.sidebar.write("Database:", result[0])
+            st.sidebar.write("User:", result[1])
+
+            cursor.close()
+
+        except Exception as error:
+            st.sidebar.error(f"Database test failed: {error}")
+
+        finally:
+            connection.close()
+
+    else:
+        st.sidebar.error(
+            "Connection failed. Check Streamlit Secrets and database settings."
+        )
 
 # ============================================================
 # GLOBAL FILTERS
@@ -1966,141 +2019,6 @@ elif page == "Data Trust Passport":
     # ============================================================
 # DATA TRUST PASSPORT
 # ============================================================
-elif page == "Data Trust Passport":
-
-    st.header("Data Trust Passport")
-    st.caption(
-        "A dataset-level overview of completeness, uniqueness, "
-        "quality and freshness."
-    )
-
-    st.divider()
-
-    # Generate the passport for all three datasets
-    passport = generate_trust_passport(
-        orders,
-        payments,
-        deliveries
-    )
-
-    # Summary metrics
-    total_records = int(passport["Total Records"].sum())
-    total_missing = int(passport["Missing Values"].sum())
-    total_duplicates = int(passport["Duplicate Records"].sum())
-
-    healthy_datasets = int(
-        passport["Health Status"].eq("HEALTHY").sum()
-    )
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Total Records", total_records)
-    col2.metric("Missing Values", total_missing)
-    col3.metric("Duplicate Records", total_duplicates)
-    col4.metric("Healthy Datasets", healthy_datasets)
-
-    st.divider()
-
-    # Dataset overview
-    st.subheader("Dataset Trust Overview")
-
-    for _, row in passport.iterrows():
-
-        with st.container(border=True):
-
-            left, right = st.columns([3, 1])
-
-            with left:
-
-                st.subheader(row["Dataset"])
-
-                st.write(
-                    f"Records: {row['Total Records']} | "
-                    f"Columns: {row['Total Columns']}"
-                )
-
-                st.write(
-                    f"Missing Values: {row['Missing Values']} | "
-                    f"Duplicates: {row['Duplicate Records']}"
-                )
-
-                st.caption(
-                    f"Last Checked: {row['Last Checked']}"
-                )
-
-                st.write(
-                    f"Completeness: {row['Completeness (%)']}%"
-                )
-
-                st.progress(
-                    min(
-                        100,
-                        max(
-                            0,
-                            int(row["Completeness (%)"])
-                        )
-                    )
-                )
-
-                st.write(
-                    f"Uniqueness: {row['Uniqueness (%)']}%"
-                )
-
-                st.write(
-                    f"Quality Score: {row['Quality Score (%)']}%"
-                )
-
-            with right:
-
-                # Health status
-                if row["Health Status"] == "HEALTHY":
-                    st.success("HEALTHY")
-
-                elif row["Health Status"] == "NO DATA":
-                    st.warning("NO DATA")
-
-                elif row["Health Status"] == "MODERATE":
-                    st.warning("MODERATE")
-
-                else:
-                    st.error("NEEDS REVIEW")
-
-                # Freshness status
-                if row["Freshness Status"] == "FRESH":
-                    st.success("FRESH")
-                else:
-                    st.warning("NO DATA")
-
-    st.divider()
-
-    # Detailed passport table
-    st.subheader("Trust Passport Details")
-
-    st.dataframe(
-        passport,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    # Download report
-    st.download_button(
-        "Download Trust Passport",
-        csv_bytes(passport),
-        file_name="syncflow_trust_passport.csv",
-        mime="text/csv"
-    )
-
-    st.info(
-        "Note: Freshness currently indicates whether records exist. "
-        "Last Checked is the time this passport was generated. "
-        "The quality score currently measures completeness and uniqueness, "
-        "not every possible data validation rule."
-    )
-
-# ============================================================
-# IMPACT RADAR
-# ============================================================
-
 elif page == "Impact Radar":
 
     st.header("Impact Radar")
